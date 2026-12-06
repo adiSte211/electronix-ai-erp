@@ -1,0 +1,59 @@
+<!-- Electronix invoice template. Built for Google Docs import (tables + inline styles), then exported to PDF by WF8. Same markup as the "בניית HTML" node in WF8. -->
+<html dir="rtl" lang="he"><head><meta charset="utf-8"><title>{{DocType}} {{InvoiceNumber}}</title></head>
+<body dir="rtl" style="font-family:Arial,sans-serif;color:#0E1A2B;font-size:11pt;">
+<table dir="rtl" width="100%" style="border-collapse:collapse;width:100%;">
+<tr>
+<td dir="rtl" width="60%" style="vertical-align:top;padding:0 0 12pt 0;text-align:right;border:1pt solid #FFFFFF;">
+<p dir="rtl" style="margin:0;font-size:20pt;font-weight:bold;color:#0E1A2B;text-align:right;">אלקטרוניקס <span style="color:#2F5BEA;">בע"מ</span></p>
+<p dir="rtl" style="margin:4pt 0 0 0;font-size:9pt;color:#5B6676;text-align:right;">ח.פ. / ע.מ. 516284731<br>רחוב הברזל 24, תל אביב-יפו<br>טלפון 03-7654321 · billing@electronix.co.il</p>
+</td>
+<td dir="rtl" width="40%" style="vertical-align:top;padding:0 0 12pt 0;text-align:left;border:1pt solid #FFFFFF;">
+<p dir="rtl" style="margin:0;font-size:20pt;font-weight:bold;color:#2F5BEA;text-align:left;">{{DocType}}</p>
+<p dir="rtl" style="margin:4pt 0 0 0;font-size:10pt;color:#5B6676;text-align:left;">מספר: <b style="color:#0E1A2B;">{{InvoiceNumber}}</b><br>תאריך הפקה: <b style="color:#0E1A2B;">{{IssueDate}}</b><br>מקור</p>
+</td>
+</tr>
+</table>
+<table dir="rtl" width="100%" style="border-collapse:collapse;width:100%;"><tr><td style="padding:0;font-size:2pt;line-height:1;background:#2F5BEA;border:1pt solid #2F5BEA;">&nbsp;</td></tr></table>
+<table dir="rtl" width="100%" style="border-collapse:collapse;width:100%;margin-top:10pt;">
+<tr>
+<td dir="rtl" width="50%" style="vertical-align:top;background:#F5F7FB;border:1pt solid #E3E7EE;padding:8pt 10pt;text-align:right;">
+<p dir="rtl" style="margin:0;font-size:9pt;color:#5B6676;text-align:right;">לכבוד</p>
+<p dir="rtl" style="margin:2pt 0 0 0;font-size:12pt;font-weight:bold;text-align:right;">{{CustomerName}}</p>
+<p dir="rtl" style="margin:2pt 0 0 0;font-size:10pt;text-align:right;">מספר לקוח: {{CustomerId}}</p>
+</td>
+<td dir="rtl" width="50%" style="vertical-align:top;background:#F5F7FB;border:1pt solid #E3E7EE;padding:8pt 10pt;text-align:right;">
+<p dir="rtl" style="margin:0;font-size:9pt;color:#5B6676;text-align:right;">פרטי הזמנה</p>
+<p dir="rtl" style="margin:2pt 0 0 0;font-size:10pt;text-align:right;">מספר הזמנה: {{OrderId}}</p>
+<p dir="rtl" style="margin:2pt 0 0 0;font-size:10pt;text-align:right;">מטבע: שקל חדש (₪)</p>
+</td>
+</tr>
+</table>
+<p style="margin:0;font-size:6pt;">&nbsp;</p>
+<table dir="rtl" width="100%" style="border-collapse:collapse;width:100%;margin-top:14pt;">
+<tr>
+<td dir="rtl" width="70%" style="background:#0E1A2B;color:#FFFFFF;font-weight:bold;padding:6pt 10pt;text-align:right;font-size:10pt;border:1pt solid #0E1A2B;">תיאור</td>
+<td dir="rtl" width="30%" style="background:#0E1A2B;color:#FFFFFF;font-weight:bold;padding:6pt 10pt;text-align:left;font-size:10pt;border:1pt solid #0E1A2B;">סכום</td>
+</tr>
+<tr>
+<td dir="rtl" style="padding:8pt 10pt;border:1pt solid #FFFFFF;border-bottom:1pt solid #E3E7EE;text-align:right;">{{ItemDescription}}</td>
+<td dir="rtl" style="padding:8pt 10pt;border:1pt solid #FFFFFF;border-bottom:1pt solid #E3E7EE;text-align:left;">{{Amount}} ₪</td>
+</tr>
+</table>
+<p style="margin:0;font-size:6pt;">&nbsp;</p>
+<table dir="rtl" width="45%" align="left" style="border-collapse:collapse;width:45%;margin-top:12pt;">
+<tr>
+<td dir="rtl" style="padding:4pt 10pt;text-align:right;border:1pt solid #FFFFFF;">{{AmountLabel}}</td>
+<td dir="rtl" style="padding:4pt 10pt;text-align:left;border:1pt solid #FFFFFF;">{{Amount}} ₪</td>
+</tr>
+<tr>
+<td dir="rtl" style="padding:4pt 10pt;text-align:right;border:1pt solid #FFFFFF;">{{VatLabel}}</td>
+<td dir="rtl" style="padding:4pt 10pt;text-align:left;border:1pt solid #FFFFFF;">{{VatAmount}} ₪</td>
+</tr>
+<tr>
+<td dir="rtl" style="padding:6pt 10pt;border:1pt solid #FFFFFF;border-top:2pt solid #0E1A2B;text-align:right;font-size:13pt;font-weight:bold;color:#2F5BEA;">סה"כ לתשלום</td>
+<td dir="rtl" style="padding:6pt 10pt;border:1pt solid #FFFFFF;border-top:2pt solid #0E1A2B;text-align:left;font-size:13pt;font-weight:bold;color:#2F5BEA;">{{Total}} ₪</td>
+</tr>
+</table>
+<p style="margin:0;font-size:6pt;clear:both;">&nbsp;</p>
+<p dir="rtl" style="margin:36pt 0 0 0;padding-top:8pt;border-top:1pt solid #E3E7EE;font-size:8pt;color:#5B6676;text-align:center;">תודה שבחרתם באלקטרוניקס בע"מ · המסמך הופק ממערכת הנהלת החשבונות של העסק<br>לשאלות בנושא חיובים: billing@electronix.co.il · 03-7654321 · א׳–ה׳ 09:00–17:00</p>
+</body></html>

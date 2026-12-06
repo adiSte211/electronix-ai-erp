@@ -1,0 +1,337 @@
+@import "tailwindcss";
+
+/*
+ * Electronix design tokens ("Spec sheet" — Modern Minimal + Bento).
+ * Components use the SEMANTIC tokens only (bg-surface, text-fg, border-line,
+ * bg-primary, text-on-primary, ...). The accessibility toolbar's high-contrast
+ * mode remaps these semantic tokens, so never hard-code hex values in components.
+ * Full documentation and the contrast table: web/DESIGN.md
+ */
+
+@theme {
+  /* ---------- Raw palette ---------- */
+  --color-blue-50: #edf2ff;
+  --color-blue-100: #dce5fd;
+  --color-blue-200: #bccdfb;
+  --color-blue-600: #2f5bea; /* brand primary */
+  --color-blue-700: #2449c9;
+  --color-blue-800: #1d3ba3;
+
+  --color-navy-50: #eef1f5;
+  --color-navy-100: #e3e7ee;
+  --color-navy-200: #d5dbe5;
+  --color-navy-300: #b8c3d6;
+  --color-navy-500: #8792a6;
+  --color-navy-600: #55637a;
+  --color-navy-700: #3a4a61;
+  --color-navy-800: #1b2a40;
+  --color-navy-900: #0e1a2b; /* brand secondary (ink) */
+
+  /* ---------- Semantic: surfaces & text ---------- */
+  --color-canvas: #f5f7fa;
+  --color-surface: #ffffff;
+  --color-surface-2: #eef1f5;
+  --color-fg: #0e1a2b;
+  --color-fg-2: #3a4a61;
+  --color-fg-muted: #55637a;
+  --color-line: #e3e7ee;
+  --color-line-strong: #d5dbe5;
+  --color-control: #8792a6; /* input borders: 3.14:1 on white */
+
+  /* ---------- Semantic: brand ---------- */
+  --color-primary: #2f5bea;
+  --color-primary-hover: #2449c9;
+  --color-primary-active: #1d3ba3;
+  --color-primary-soft: #edf2ff;
+  --color-primary-soft-2: #dce5fd;
+  --color-primary-soft-fg: #2449c9;
+  --color-on-primary: #ffffff;
+  --color-ink: #0e1a2b;
+  --color-ink-2: #1b2a40;
+  --color-on-ink: #ffffff;
+  --color-on-ink-muted: #b8c3d6;
+  --color-focus: #2f5bea;
+  --color-focus-on-ink: #7fa0ff;
+
+  /* ---------- Semantic: status (fg on bg ≥ 4.5:1) ---------- */
+  --color-success-fg: #0b6b45;
+  --color-success-bg: #e6f5ee;
+  --color-success-dot: #15803d;
+  --color-warning-fg: #8a4b00;
+  --color-warning-bg: #fdf1dc;
+  --color-warning-dot: #c26a00;
+  --color-danger-fg: #b3261e;
+  --color-danger-bg: #fdecea;
+  --color-danger-dot: #b3261e;
+  --color-info-fg: #0a5f7d;
+  --color-info-bg: #e3f3f8;
+  --color-info-dot: #0e7490;
+  --color-neutral-fg: #475467;
+  --color-neutral-bg: #eef1f5;
+  --color-neutral-dot: #8792a6;
+
+  /* ---------- Type ---------- */
+  --font-sans: var(--font-heebo), "Arial Hebrew", Arial, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  --text-2xs: 0.75rem;
+  --text-2xs--line-height: 1.1rem;
+  --text-display: clamp(2.5rem, 1.6rem + 4.2vw, 4.75rem);
+  --text-display--line-height: 1.04;
+  --text-display--letter-spacing: -0.02em;
+  --text-display--font-weight: 800;
+
+  /* ---------- Radius ---------- */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+
+  /* ---------- Elevation (low & soft) ---------- */
+  --shadow-xs: 0 1px 2px rgb(14 26 43 / 0.05);
+  --shadow-sm: 0 1px 2px rgb(14 26 43 / 0.04), 0 2px 8px -2px rgb(14 26 43 / 0.06);
+  --shadow-md: 0 2px 4px -2px rgb(14 26 43 / 0.05), 0 8px 20px -6px rgb(14 26 43 / 0.1);
+  --shadow-lg: 0 20px 48px -16px rgb(14 26 43 / 0.22), 0 4px 10px -4px rgb(14 26 43 / 0.08);
+
+  /* ---------- Motion ---------- */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --duration-slow: 250ms;
+
+  --animate-rise: rise 220ms var(--ease-out) both;
+  --animate-fade: fade 200ms var(--ease-out) both;
+  --animate-pop: pop 180ms var(--ease-out) both;
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes pop {
+    from { opacity: 0; transform: scale(0.96); }
+    to { opacity: 1; transform: scale(1); }
+  }
+}
+
+/* ---------- Base ---------- */
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scroll-padding-block-start: 5.5rem;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html:not(.a11y-no-motion) {
+      scroll-behavior: smooth;
+    }
+  }
+  body {
+    background: var(--color-canvas);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-feature-settings: "kern";
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+    color: var(--color-fg);
+  }
+  p { text-wrap: pretty; }
+  ::selection {
+    background: var(--color-primary-soft-2);
+    color: var(--color-fg);
+  }
+  /* Global visible focus ring (2px brand + offset) */
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  .on-ink :focus-visible {
+    outline-color: var(--color-focus-on-ink);
+  }
+  [hidden] { display: none !important; }
+}
+
+@utility tabular { font-variant-numeric: tabular-nums; }
+
+/* Dotted "breadboard" texture — decorative only */
+@utility bg-dots {
+  background-image: radial-gradient(circle at 1px 1px, rgb(14 26 43 / 0.14) 1px, transparent 0);
+  background-size: 18px 18px;
+}
+
+/* ---------- Skip link ---------- */
+.skip-link {
+  position: fixed;
+  inset-block-start: 0.75rem;
+  inset-inline-start: 0.75rem;
+  z-index: 100;
+  transform: translateY(-160%);
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--radius-md);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  font-weight: 600;
+  box-shadow: var(--shadow-lg);
+}
+.skip-link:focus { transform: translateY(0); }
+
+/* ---------- Preloader (CSS-only, never blocks > ~1.1s, no JS needed) ---------- */
+.ex-preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  background: var(--color-canvas);
+  animation: ex-preloader-out 260ms var(--ease-out) 850ms forwards;
+}
+.ex-preloader__mark rect.ex-led {
+  transform-origin: bottom;
+  transform-box: fill-box;
+  animation: ex-led 700ms var(--ease-out) both;
+}
+.ex-preloader__mark rect.ex-led:nth-of-type(3) { animation-delay: 120ms; }
+.ex-preloader__mark rect.ex-led:nth-of-type(4) { animation-delay: 240ms; }
+.ex-preloader__bar {
+  transform-origin: right center;
+  animation: ex-bar 800ms var(--ease-out) both;
+}
+@keyframes ex-led {
+  from { transform: scaleY(0.25); }
+  to { transform: scaleY(1); }
+}
+@keyframes ex-bar {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes ex-preloader-out {
+  to { opacity: 0; visibility: hidden; pointer-events: none; }
+}
+/* Once per session (flag set by the head bootstrap script), and never under reduced motion */
+html.ex-seen .ex-preloader,
+html.a11y-no-motion .ex-preloader { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .ex-preloader { display: none; }
+}
+
+/* ---------- Reduced motion: system + toolbar "stop animations" ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+html.a11y-no-motion *,
+html.a11y-no-motion *::before,
+html.a11y-no-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* ---------- Accessibility toolbar: text size (rem-based scale) ---------- */
+html.a11y-text-115 { font-size: 115%; }
+html.a11y-text-130 { font-size: 130%; }
+html.a11y-text-150 { font-size: 150%; }
+
+/* ---------- Accessibility toolbar: readable font ---------- */
+html.a11y-readable {
+  --font-sans: Arial, "Arial Hebrew", "Noto Sans Hebrew", sans-serif;
+}
+html.a11y-readable body {
+  letter-spacing: 0.01em;
+  word-spacing: 0.08em;
+  line-height: 1.75;
+}
+
+/* ---------- Accessibility toolbar: highlight links ---------- */
+html.a11y-links a[href] {
+  text-decoration: underline !important;
+  text-decoration-thickness: 2px !important;
+  text-underline-offset: 3px !important;
+  outline: 2px dashed currentColor;
+  outline-offset: 2px;
+}
+
+/* ---------- Accessibility toolbar: high contrast (remaps semantic tokens) ---------- */
+html.a11y-contrast {
+  --color-canvas: #000000;
+  --color-surface: #000000;
+  --color-surface-2: #121212;
+  --color-fg: #ffffff;
+  --color-fg-2: #ffffff;
+  --color-fg-muted: #e6e6e6;
+  --color-line: #9a9a9a;
+  --color-line-strong: #ffffff;
+  --color-control: #ffffff;
+  --color-primary: #ffe600;
+  --color-primary-hover: #fff176;
+  --color-primary-active: #ffffff;
+  --color-primary-soft: #1a1800;
+  --color-primary-soft-2: #3a3500;
+  --color-primary-soft-fg: #ffe600;
+  --color-on-primary: #000000;
+  --color-ink: #000000;
+  --color-ink-2: #1a1a1a;
+  --color-on-ink: #ffffff;
+  --color-on-ink-muted: #e6e6e6;
+  --color-focus: #ffe600;
+  --color-focus-on-ink: #ffe600;
+  --color-success-fg: #6ee7a0;
+  --color-success-bg: #000000;
+  --color-success-dot: #6ee7a0;
+  --color-warning-fg: #ffd166;
+  --color-warning-bg: #000000;
+  --color-warning-dot: #ffd166;
+  --color-danger-fg: #ff8a80;
+  --color-danger-bg: #000000;
+  --color-danger-dot: #ff8a80;
+  --color-info-fg: #7dd3fc;
+  --color-info-bg: #000000;
+  --color-info-dot: #7dd3fc;
+  --color-neutral-fg: #ffffff;
+  --color-neutral-bg: #000000;
+  --color-neutral-dot: #ffffff;
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: 0 0 0 2px #ffffff;
+}
+html.a11y-contrast a[href]:not([data-button]) { color: #ffe600; text-decoration: underline; }
+html.a11y-contrast .bg-dots { background-image: none; }
+html.a11y-contrast .on-ink { box-shadow: inset 0 0 0 2px #ffffff; }
+html.a11y-contrast [data-badge] { border-color: currentColor; }
+html.a11y-contrast img, html.a11y-contrast svg[data-art] { filter: grayscale(1) contrast(1.2); }
+
+@media print {
+  html[class*="a11y-"] { font-size: 100% !important; }
+  .ex-preloader, [data-floating] { display: none !important; }
+}
+
+/* ---------- Admin drawer (slides in from the inline-start = right in RTL) ---------- */
+.ex-drawer[open] { animation: ex-drawer-in 220ms var(--ease-out) both; }
+.ex-drawer[open]::backdrop { animation: ex-fade 200ms var(--ease-out) both; }
+@keyframes ex-drawer-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+[dir="ltr"] .ex-drawer[open] { animation-name: ex-drawer-in-ltr; }
+@keyframes ex-drawer-in-ltr {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+@keyframes ex-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

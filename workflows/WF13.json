@@ -1,0 +1,761 @@
+{
+  "name": "WF13 — API לאפליקציה",
+  "nodes": [
+    {
+      "id": "4d285d34-e84a-4523-9784-5efb68c8f5ce",
+      "name": "בקשה מהאפליקציה",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        528
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "electronix-api",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Electronix App Key"
+        }
+      }
+    },
+    {
+      "id": "fd127fcc-00be-40c9-9b56-8ab4cda7978d",
+      "name": "נרמול בקשה",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        528
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ Object.assign({}, ($json.body?.action === 'create' ? ({ Tasks: { Status: 'פתוחה' }, Orders: { Status: 'חדשה' } })[$json.body?.table] : null) || {}, ($json.body?.payload && typeof $json.body.payload === 'object' && !Array.isArray($json.body.payload)) ? $json.body.payload : {}, { _action: String($json.body?.action || ''), _table: String($json.body?.table || '') }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "32e884be-efc4-45ed-87ac-57f225a9884b",
+      "name": "ניתוב",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        448,
+        464
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "list",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json._action }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "list"
+                  },
+                  {
+                    "leftValue": "={{ $json._table }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    },
+                    "rightValue": "^(Customers|Leads|Orders|Invoices|Products|Tasks)$"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "create-lead",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json._action }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "create"
+                  },
+                  {
+                    "leftValue": "={{ $json._table }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "Leads"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "create-invoice",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json._action }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "create"
+                  },
+                  {
+                    "leftValue": "={{ $json._table }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "Invoices"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "create-record",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json._action }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "create"
+                  },
+                  {
+                    "leftValue": "={{ $json._table }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    },
+                    "rightValue": "^(Customers|Orders|Tasks)$"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "chat",
+              "renameOutput": true,
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json._action }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "chat"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "לא נתמך"
+        }
+      }
+    },
+    {
+      "id": "53208e06-81fd-4999-b65f-1970fc4fe522",
+      "name": "רשימת רשומות",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "resource": "record",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_BASE_ID",
+          "cachedResultName": "Electronix ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ ({ Customers: 'tbldyuD3PSRALDhMy', Leads: 'tblzNVuPKkScZuqkB', Orders: 'tblDfnoZhhw89jkIg', Invoices: 'tblm7DDVSYrAiZZqU', Products: 'tblSKCG6eWwfquXN1', Tasks: 'tblwBN6ZwsMxNGmdo' })[$json._table] }}"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "alwaysOutputData": true,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "",
+          "name": "Airtable account"
+        }
+      }
+    },
+    {
+      "id": "9600e444-de17-4f9f-aaa2-bf4c30da44c5",
+      "name": "תשובת שגיאה",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        896,
+        576
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.error ? { ok: false, error: 'שגיאת שרת בעיבוד הבקשה. נסו שוב בעוד רגע.' } : { ok: false, error: 'בקשה לא נתמכת: action או table לא מוכרים' } }}",
+        "options": {
+          "responseCode": "={{ $json.error ? 500 : 400 }}"
+        }
+      }
+    },
+    {
+      "id": "59bfe80a-69a4-4f25-a1d9-cf370661d0cc",
+      "name": "קליטת ליד (WF2)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        672,
+        240
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_WF2_ID",
+          "cachedResultName": "WF2 — קליטת לידים וסינון כפילויות"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $json.Name ?? '' }}",
+            "Email": "={{ $json.Email ?? '' }}",
+            "Phone": "={{ $json.Phone ?? '' }}",
+            "Company": "={{ $json.Company ?? '' }}",
+            "Product": "={{ $json.Product ?? '' }}",
+            "Source": "={{ $json.Source || 'הוזן ידנית' }}",
+            "MarketingConsent": "={{ $json.MarketingConsent === true || $json.MarketingConsent === 'true' }}",
+            "PrivacyConsentAt": "={{ $json.PrivacyConsentAt ?? '' }}",
+            "PolicyVersion": "={{ $json.PolicyVersion ?? '' }}",
+            "Notes": "={{ $json.Notes ?? '' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "Product",
+              "displayName": "Product",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "Source",
+              "displayName": "Source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "MarketingConsent",
+              "displayName": "MarketingConsent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean"
+            },
+            {
+              "id": "PrivacyConsentAt",
+              "displayName": "PrivacyConsentAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "PolicyVersion",
+              "displayName": "PolicyVersion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ]
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "2ff1ff80-9d09-48f1-8c84-0d7f740184ab",
+      "name": "חשבונית (WF1)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        672,
+        432
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_WF1_ID",
+          "cachedResultName": "WF1 — אימות מסמכי מס והכנסתם לתור הפקה"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "CustomerId": "={{ $json.CustomerId ?? '' }}",
+            "CustomerName": "={{ $json.CustomerName ?? '' }}",
+            "OrderId": "={{ $json.OrderId ?? '' }}",
+            "DocType": "={{ $json.DocType ?? '' }}",
+            "Amount": "={{ Number($json.Amount) }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "CustomerId",
+              "displayName": "CustomerId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "CustomerName",
+              "displayName": "CustomerName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "OrderId",
+              "displayName": "OrderId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "DocType",
+              "displayName": "DocType",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "Amount",
+              "displayName": "Amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ]
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "0b0cac2e-1746-4df7-aa9b-048cfa3dc6e7",
+      "name": "יצירת רשומה",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        624
+      ],
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "resource": "record",
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_BASE_ID",
+          "cachedResultName": "Electronix ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ ({ Customers: 'tbldyuD3PSRALDhMy', Orders: 'tblDfnoZhhw89jkIg', Tasks: 'tblwBN6ZwsMxNGmdo' })[$json._table] }}"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {
+          "typecast": true,
+          "ignoreFields": "_action,_table"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "",
+          "name": "Airtable account"
+        }
+      }
+    },
+    {
+      "id": "3c239646-9171-467f-b263-cad5a83f26a4",
+      "name": "שאלה לסוכן (WF9-core)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        672,
+        816
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_WF9_CORE_ID",
+          "cachedResultName": "WF9-core — מוח סוכן המנהל"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "message": "={{ String($json.message || '').slice(0, 1000) }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ]
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "c77a165e-93b3-43da-b996-765275548396",
+      "name": "תשובת הצלחה",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        896,
+        336
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $input.first().json.ok !== undefined ? $input.first().json : ($('נרמול בקשה').first().json._action === 'list' ? { ok: true, records: $input.all().map(i => i.json).filter(r => r && r.id).map(r => Object.assign({ id: r.id }, r.fields || {})) } : ($('נרמול בקשה').first().json._action === 'chat' ? { ok: true, reply: $input.first().json.reply } : { ok: true, record: Object.assign({ id: $input.first().json.id }, $input.first().json.fields || {}) })) }}",
+        "options": {
+          "responseCode": "={{ $input.first().json.ok === false ? 400 : 200 }}"
+        }
+      }
+    },
+    {
+      "id": "fbab61cd-1c3f-47ca-888e-ea129b4c2d12",
+      "name": "Sticky Note acd0bfd6",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -400
+      ],
+      "parameters": {
+        "content": "## WF13 — API לאפליקציה (נתב)\n**מה:** נקודת כניסה אחת לאפליקציה. גוף הבקשה `{ action, table, payload }`. `list` (Customers / Leads / Orders / Invoices / Products / Tasks) → `{ok:true, records:[{id,...fields}]}`; `create` Leads → WF2, Invoices → WF1, Customers / Orders / Tasks → יצירה ישירה ב-Airtable (מיפוי אוטומטי, ברירת מחדל Status להזמנה/משימה); `chat` → WF9-core → `{ok:true, reply}`. כל השאר → 400 `{ok:false,error}`; כשל בצומת → 500.\n**טריגר:** Webhook POST `/webhook/electronix-api` עם Header Auth (credential \"Electronix App Key\", כותרת `X-Electronix-Key`) — בלי הכותרת הנכונה n8n מחזיר 403 אוטומטית.\n**Credentials:** Electronix App Key (Header Auth), Airtable account (OAuth2).\n**חריג מוצהר:** 10 צמתים — נתב בלי לוגיקה עסקית (צומת נרמול אחד נוסף על המפרט, כדי שיצירה ישירה תמפה את payload אוטומטית).",
+        "color": 4,
+        "width": 1500,
+        "height": 340
+      }
+    }
+  ],
+  "connections": {
+    "בקשה מהאפליקציה": {
+      "main": [
+        [
+          {
+            "node": "נרמול בקשה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "נרמול בקשה": {
+      "main": [
+        [
+          {
+            "node": "ניתוב",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ניתוב": {
+      "main": [
+        [
+          {
+            "node": "רשימת רשומות",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "קליטת ליד (WF2)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "חשבונית (WF1)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "יצירת רשומה",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "שאלה לסוכן (WF9-core)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "תשובת שגיאה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "רשימת רשומות": {
+      "main": [
+        [
+          {
+            "node": "תשובת הצלחה",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "תשובת שגיאה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קליטת ליד (WF2)": {
+      "main": [
+        [
+          {
+            "node": "תשובת הצלחה",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "תשובת שגיאה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "חשבונית (WF1)": {
+      "main": [
+        [
+          {
+            "node": "תשובת הצלחה",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "תשובת שגיאה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "יצירת רשומה": {
+      "main": [
+        [
+          {
+            "node": "תשובת הצלחה",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "תשובת שגיאה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "שאלה לסוכן (WF9-core)": {
+      "main": [
+        [
+          {
+            "node": "תשובת הצלחה",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "תשובת שגיאה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "Asia/Jerusalem",
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

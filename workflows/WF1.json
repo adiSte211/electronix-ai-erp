@@ -1,0 +1,498 @@
+{
+  "name": "WF1 — אימות מסמכי מס והכנסתם לתור הפקה",
+  "nodes": [
+    {
+      "id": "0430dc7e-4f5f-4a07-b1a3-56ff7e381da5",
+      "name": "קליטת חשבונית",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        96
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "CustomerId",
+              "type": "string"
+            },
+            {
+              "name": "CustomerName",
+              "type": "string"
+            },
+            {
+              "name": "OrderId",
+              "type": "string"
+            },
+            {
+              "name": "DocType",
+              "type": "string"
+            },
+            {
+              "name": "Amount",
+              "type": "number"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "04258683-aedc-4d9d-8096-b89125b106ca",
+      "name": "בדיקת תקינות",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ String($json.CustomerId || '') }}",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              },
+              "rightValue": "^CUST-\\d{4}$"
+            },
+            {
+              "leftValue": "={{ String($json.DocType || '') }}",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              },
+              "rightValue": "^(חשבונית מס|קבלה|חשבונית)$"
+            },
+            {
+              "leftValue": "={{ Number($json.Amount) }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              },
+              "rightValue": 0
+            },
+            {
+              "leftValue": "={{ Number($json.Amount) }}",
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              },
+              "rightValue": 1000000
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "a2f5e612-ec2f-4b8a-9c46-262a29101847",
+      "name": "חישוב מע״מ",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "rate",
+              "name": "VAT_RATE",
+              "value": 0.18,
+              "type": "number"
+            },
+            {
+              "id": "amt",
+              "name": "Amount",
+              "value": "={{ Math.round(Number($json.Amount) * 100) / 100 }}",
+              "type": "number"
+            },
+            {
+              "id": "vat",
+              "name": "VatAmount",
+              "value": "={{ $json.DocType === 'קבלה' ? 0 : Math.round(Number($json.Amount) * 0.18 * 100) / 100 }}",
+              "type": "number"
+            },
+            {
+              "id": "tot",
+              "name": "Total",
+              "value": "={{ Math.round((Number($json.Amount) + ($json.DocType === 'קבלה' ? 0 : Math.round(Number($json.Amount) * 0.18 * 100) / 100)) * 100) / 100 }}",
+              "type": "number"
+            },
+            {
+              "id": "date",
+              "name": "IssueDate",
+              "value": "={{ $now.setZone('Asia/Jerusalem').toFormat('yyyy-MM-dd') }}",
+              "type": "string"
+            },
+            {
+              "id": "cname",
+              "name": "CustomerName",
+              "value": "={{ String($json.CustomerName || '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "oid",
+              "name": "OrderId",
+              "value": "={{ String($json.OrderId || '').trim() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ac5f3b2a-27da-466b-8454-79ab587e64ba",
+      "name": "מספר אחרון",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "resource": "record",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_BASE_ID",
+          "cachedResultName": "Electronix ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tblm7DDVSYrAiZZqU",
+          "cachedResultName": "Invoices"
+        },
+        "filterByFormula": "={DocType}='{{ $json.DocType }}'",
+        "returnAll": false,
+        "limit": 1,
+        "options": {
+          "fields": [
+            "InvoiceNumber",
+            "DocType"
+          ]
+        },
+        "sort": {
+          "property": [
+            {
+              "field": "InvoiceNumber",
+              "direction": "desc"
+            }
+          ]
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "alwaysOutputData": true,
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "",
+          "name": "Airtable account"
+        }
+      }
+    },
+    {
+      "id": "65afcf04-7fca-455e-a394-88fd26a83ffb",
+      "name": "יצירת חשבונית",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "resource": "record",
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_BASE_ID",
+          "cachedResultName": "Electronix ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tblm7DDVSYrAiZZqU",
+          "cachedResultName": "Invoices"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "InvoiceNumber": "={{ $json.fields?.InvoiceNumber ? Number($json.fields.InvoiceNumber) + 1 : 1001 }}",
+            "CustomerId": "={{ $('חישוב מע״מ').first().json.CustomerId }}",
+            "CustomerName": "={{ $('חישוב מע״מ').first().json.CustomerName }}",
+            "OrderId": "={{ $('חישוב מע״מ').first().json.OrderId }}",
+            "DocType": "={{ $('חישוב מע״מ').first().json.DocType }}",
+            "Amount": "={{ $('חישוב מע״מ').first().json.Amount }}",
+            "VatAmount": "={{ $('חישוב מע״מ').first().json.VatAmount }}",
+            "Total": "={{ $('חישוב מע״מ').first().json.Total }}",
+            "IssueDate": "={{ $('חישוב מע״מ').first().json.IssueDate }}",
+            "Status": "בתור הפקה"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "InvoiceNumber",
+              "displayName": "InvoiceNumber",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "CustomerId",
+              "displayName": "CustomerId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "CustomerName",
+              "displayName": "CustomerName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "OrderId",
+              "displayName": "OrderId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DocType",
+              "displayName": "DocType",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Amount",
+              "displayName": "Amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "VatAmount",
+              "displayName": "VatAmount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Total",
+              "displayName": "Total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "IssueDate",
+              "displayName": "IssueDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "",
+          "name": "Airtable account"
+        }
+      }
+    },
+    {
+      "id": "969a50da-6d0a-40f5-be6e-2a6f5cdbd2bb",
+      "name": "הפקת מסמך (WF8)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1120,
+        0
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_WF8_ID",
+          "cachedResultName": "WF8 — הפקת מסמך חשבונית והעלאה לדרייב"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      }
+    },
+    {
+      "id": "e5ae0d85-ba8d-423d-af1e-cd06be0a94f9",
+      "name": "שגיאת אימות",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        192
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "err",
+              "name": "error",
+              "value": "={{ !/^CUST-\\d{4}$/.test(String($json.CustomerId || '')) ? 'מזהה לקוח לא תקין — נדרש מזהה בפורמט CUST-0001' : !['חשבונית מס', 'קבלה', 'חשבונית'].includes($json.DocType) ? 'סוג מסמך לא מוכר — מותר: חשבונית מס, קבלה או חשבונית' : !(Number($json.Amount) > 0) ? 'הסכום חייב להיות מספר גדול מ-0' : Number($json.Amount) > 1000000 ? 'הסכום חורג מהמקסימום המותר (1,000,000 ₪)' : 'נתוני החשבונית אינם תקינים' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "5dee22dc-7d43-42fc-ad31-752d971a6766",
+      "name": "Sticky Note 43428c5d",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -360
+      ],
+      "parameters": {
+        "content": "## WF1 — אימות מסמכי מס והכנסתם לתור הפקה\n**מה:** מאמת חשבונית חדשה (CustomerId בפורמט CUST-0000, DocType אחד מ: חשבונית מס / קבלה / חשבונית, סכום בין 0 ל-1,000,000), מחשב מע״מ 18% (בקבלה 0), Total ותאריך הפקה (שעון ישראל), קובע מספר רץ נפרד לכל סוג מסמך (האחרון + 1, או 1001), יוצר רשומה בסטטוס `בתור הפקה` ומפעיל את WF8 בלי להמתין. קלט שגוי → `{ok:false, error:\"<סיבה בעברית>\"}` בלי כתיבה.\n**טריגר:** Execute Workflow Trigger (נקרא מ-WF13). שדות: CustomerId, CustomerName, OrderId, DocType, Amount (לפני מע״מ).\n**Credentials:** Airtable account (OAuth2). Retry ×3 על Airtable.\n**מגבלה ידועה:** שתי חשבוניות מאותו סוג באותה שנייה עלולות לקבל מספר זהה.",
+        "color": 4,
+        "width": 1400,
+        "height": 320
+      }
+    }
+  ],
+  "connections": {
+    "קליטת חשבונית": {
+      "main": [
+        [
+          {
+            "node": "בדיקת תקינות",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בדיקת תקינות": {
+      "main": [
+        [
+          {
+            "node": "חישוב מע״מ",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "שגיאת אימות",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "חישוב מע״מ": {
+      "main": [
+        [
+          {
+            "node": "מספר אחרון",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "מספר אחרון": {
+      "main": [
+        [
+          {
+            "node": "יצירת חשבונית",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "יצירת חשבונית": {
+      "main": [
+        [
+          {
+            "node": "הפקת מסמך (WF8)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "Asia/Jerusalem",
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {}
+}

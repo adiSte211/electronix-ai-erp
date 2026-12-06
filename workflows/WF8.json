@@ -1,0 +1,680 @@
+{
+  "name": "WF8 — הפקת מסמך חשבונית והעלאה לדרייב",
+  "nodes": [
+    {
+      "id": "54f11464-e78b-44be-b36c-4e02daaf57c9",
+      "name": "הפקה מ-WF1",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "d4a3a8bf-f740-4a46-b812-c10b24358a5e",
+      "name": "בתור הפקה",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        96
+      ],
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "resource": "record",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_BASE_ID",
+          "cachedResultName": "Electronix ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tblm7DDVSYrAiZZqU",
+          "cachedResultName": "Invoices"
+        },
+        "filterByFormula": "{Status}='בתור הפקה'",
+        "returnAll": true,
+        "options": {}
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "",
+          "name": "Airtable account"
+        }
+      }
+    },
+    {
+      "id": "5e080e42-2b41-4222-b898-456cbbf354b3",
+      "name": "בניית HTML",
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.3,
+      "position": [
+        672,
+        96
+      ],
+      "parameters": {
+        "operation": "generateHtmlTemplate",
+        "html": "=<html dir=\"rtl\" lang=\"he\"><head><meta charset=\"utf-8\"><title>{{ String($('בתור הפקה').item.json.fields.DocType ?? \"\").replace(/&/g, \"&amp;\").replace(/</g, \"&lt;\").replace(/>/g, \"&gt;\").replace(/\"/g, \"&quot;\").replace(/'/g, \"&#39;\") }} {{ String($('בתור הפקה').item.json.fields.InvoiceNumber ?? \"\").replace(/&/g, \"&amp;\").replace(/</g, \"&lt;\").replace(/>/g, \"&gt;\").replace(/\"/g, \"&quot;\").replace(/'/g, \"&#39;\") }}</title></head>\n<body dir=\"rtl\" style=\"font-family:Arial,sans-serif;color:#0E1A2B;font-size:11pt;\">\n<table dir=\"rtl\" width=\"100%\" style=\"border-collapse:collapse;width:100%;\">\n<tr>\n<td dir=\"rtl\" width=\"60%\" style=\"vertical-align:top;padding:0 0 12pt 0;text-align:right;border:1pt solid #FFFFFF;\">\n<p dir=\"rtl\" style=\"margin:0;font-size:20pt;font-weight:bold;color:#0E1A2B;text-align:right;\">אלקטרוניקס <span style=\"color:#2F5BEA;\">בע\"מ</span></p>\n<p dir=\"rtl\" style=\"margin:4pt 0 0 0;font-size:9pt;color:#5B6676;text-align:right;\">ח.פ. / ע.מ. 516284731<br>רחוב הברזל 24, תל אביב-יפו<br>טלפון 03-7654321 · billing@electronix.co.il</p>\n</td>\n<td dir=\"rtl\" width=\"40%\" style=\"vertical-align:top;padding:0 0 12pt 0;text-align:left;border:1pt solid #FFFFFF;\">\n<p dir=\"rtl\" style=\"margin:0;font-size:20pt;font-weight:bold;color:#2F5BEA;text-align:left;\">{{ String($('בתור הפקה').item.json.fields.DocType ?? \"\").replace(/&/g, \"&amp;\").replace(/</g, \"&lt;\").replace(/>/g, \"&gt;\").replace(/\"/g, \"&quot;\").replace(/'/g, \"&#39;\") }}</p>\n<p dir=\"rtl\" style=\"margin:4pt 0 0 0;font-size:10pt;color:#5B6676;text-align:left;\">מספר: <b style=\"color:#0E1A2B;\">{{ String($('בתור הפקה').item.json.fields.InvoiceNumber ?? \"\").replace(/&/g, \"&amp;\").replace(/</g, \"&lt;\").replace(/>/g, \"&gt;\").replace(/\"/g, \"&quot;\").replace(/'/g, \"&#39;\") }}</b><br>תאריך הפקה: <b style=\"color:#0E1A2B;\">{{ $('בתור הפקה').item.json.fields.IssueDate ? DateTime.fromISO($('בתור הפקה').item.json.fields.IssueDate).toFormat(\"dd/MM/yyyy\") : $now.setZone(\"Asia/Jerusalem\").toFormat(\"dd/MM/yyyy\") }}</b><br>מקור</p>\n</td>\n</tr>\n</table>\n<table dir=\"rtl\" width=\"100%\" style=\"border-collapse:collapse;width:100%;\"><tr><td style=\"padding:0;font-size:2pt;line-height:1;background:#2F5BEA;border:1pt solid #2F5BEA;\">&nbsp;</td></tr></table>\n<table dir=\"rtl\" width=\"100%\" style=\"border-collapse:collapse;width:100%;margin-top:10pt;\">\n<tr>\n<td dir=\"rtl\" width=\"50%\" style=\"vertical-align:top;background:#F5F7FB;border:1pt solid #E3E7EE;padding:8pt 10pt;text-align:right;\">\n<p dir=\"rtl\" style=\"margin:0;font-size:9pt;color:#5B6676;text-align:right;\">לכבוד</p>\n<p dir=\"rtl\" style=\"margin:2pt 0 0 0;font-size:12pt;font-weight:bold;text-align:right;\">{{ String($('בתור הפקה').item.json.fields.CustomerName ?? \"\").replace(/&/g, \"&amp;\").replace(/</g, \"&lt;\").replace(/>/g, \"&gt;\").replace(/\"/g, \"&quot;\").replace(/'/g, \"&#39;\") }}</p>\n<p dir=\"rtl\" style=\"margin:2pt 0 0 0;font-size:10pt;text-align:right;\">מספר לקוח: {{ String($('בתור הפקה').item.json.fields.CustomerId ?? \"\").replace(/&/g, \"&amp;\").replace(/</g, \"&lt;\").replace(/>/g, \"&gt;\").replace(/\"/g, \"&quot;\").replace(/'/g, \"&#39;\") || \"—\" }}</p>\n</td>\n<td dir=\"rtl\" width=\"50%\" style=\"vertical-align:top;background:#F5F7FB;border:1pt solid #E3E7EE;padding:8pt 10pt;text-align:right;\">\n<p dir=\"rtl\" style=\"margin:0;font-size:9pt;color:#5B6676;text-align:right;\">פרטי הזמנה</p>\n<p dir=\"rtl\" style=\"margin:2pt 0 0 0;font-size:10pt;text-align:right;\">מספר הזמנה: {{ String($('בתור הפקה').item.json.fields.OrderId ?? \"\").replace(/&/g, \"&amp;\").replace(/</g, \"&lt;\").replace(/>/g, \"&gt;\").replace(/\"/g, \"&quot;\").replace(/'/g, \"&#39;\") || \"—\" }}</p>\n<p dir=\"rtl\" style=\"margin:2pt 0 0 0;font-size:10pt;text-align:right;\">מטבע: שקל חדש (₪)</p>\n</td>\n</tr>\n</table>\n<p style=\"margin:0;font-size:6pt;\">&nbsp;</p>\n<table dir=\"rtl\" width=\"100%\" style=\"border-collapse:collapse;width:100%;margin-top:14pt;\">\n<tr>\n<td dir=\"rtl\" width=\"70%\" style=\"background:#0E1A2B;color:#FFFFFF;font-weight:bold;padding:6pt 10pt;text-align:right;font-size:10pt;border:1pt solid #0E1A2B;\">תיאור</td>\n<td dir=\"rtl\" width=\"30%\" style=\"background:#0E1A2B;color:#FFFFFF;font-weight:bold;padding:6pt 10pt;text-align:left;font-size:10pt;border:1pt solid #0E1A2B;\">סכום</td>\n</tr>\n<tr>\n<td dir=\"rtl\" style=\"padding:8pt 10pt;border:1pt solid #FFFFFF;border-bottom:1pt solid #E3E7EE;text-align:right;\">{{ $('בתור הפקה').item.json.fields.OrderId ? \"מוצרי אלקטרוניקס לפי הזמנה \" + String($('בתור הפקה').item.json.fields.OrderId ?? \"\").replace(/&/g, \"&amp;\").replace(/</g, \"&lt;\").replace(/>/g, \"&gt;\").replace(/\"/g, \"&quot;\").replace(/'/g, \"&#39;\") : \"מוצרי אלקטרוניקס ושירותים\" }}</td>\n<td dir=\"rtl\" style=\"padding:8pt 10pt;border:1pt solid #FFFFFF;border-bottom:1pt solid #E3E7EE;text-align:left;\">{{ Number($('בתור הפקה').item.json.fields.Amount || 0).toLocaleString(\"he-IL\", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }} ₪</td>\n</tr>\n</table>\n<p style=\"margin:0;font-size:6pt;\">&nbsp;</p>\n<table dir=\"rtl\" width=\"45%\" align=\"left\" style=\"border-collapse:collapse;width:45%;margin-top:12pt;\">\n<tr>\n<td dir=\"rtl\" style=\"padding:4pt 10pt;text-align:right;border:1pt solid #FFFFFF;\">{{ $('בתור הפקה').item.json.fields.DocType === \"קבלה\" ? \"סכום שהתקבל\" : \"סכום לפני מע״מ\" }}</td>\n<td dir=\"rtl\" style=\"padding:4pt 10pt;text-align:left;border:1pt solid #FFFFFF;\">{{ Number($('בתור הפקה').item.json.fields.Amount || 0).toLocaleString(\"he-IL\", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }} ₪</td>\n</tr>\n<tr>\n<td dir=\"rtl\" style=\"padding:4pt 10pt;text-align:right;border:1pt solid #FFFFFF;\">{{ $('בתור הפקה').item.json.fields.DocType === \"קבלה\" ? \"מע״מ (לא חל על קבלה)\" : \"מע״מ 18%\" }}</td>\n<td dir=\"rtl\" style=\"padding:4pt 10pt;text-align:left;border:1pt solid #FFFFFF;\">{{ Number($('בתור הפקה').item.json.fields.VatAmount || 0).toLocaleString(\"he-IL\", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }} ₪</td>\n</tr>\n<tr>\n<td dir=\"rtl\" style=\"padding:6pt 10pt;border:1pt solid #FFFFFF;border-top:2pt solid #0E1A2B;text-align:right;font-size:13pt;font-weight:bold;color:#2F5BEA;\">סה\"כ לתשלום</td>\n<td dir=\"rtl\" style=\"padding:6pt 10pt;border:1pt solid #FFFFFF;border-top:2pt solid #0E1A2B;text-align:left;font-size:13pt;font-weight:bold;color:#2F5BEA;\">{{ Number($('בתור הפקה').item.json.fields.Total || 0).toLocaleString(\"he-IL\", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }} ₪</td>\n</tr>\n</table>\n<p style=\"margin:0;font-size:6pt;clear:both;\">&nbsp;</p>\n<p dir=\"rtl\" style=\"margin:36pt 0 0 0;padding-top:8pt;border-top:1pt solid #E3E7EE;font-size:8pt;color:#5B6676;text-align:center;\">תודה שבחרתם באלקטרוניקס בע\"מ · המסמך הופק ממערכת הנהלת החשבונות של העסק<br>לשאלות בנושא חיובים: billing@electronix.co.il · 03-7654321 · א׳–ה׳ 09:00–17:00</p>\n</body></html>\n"
+      }
+    },
+    {
+      "id": "0edab39a-5f5b-425e-a4a6-0f94ecd6737f",
+      "name": "המרה לקובץ",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        96
+      ],
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "htmlBase64",
+        "binaryPropertyName": "data",
+        "options": {
+          "fileName": "=Electronix_{{ String($('בתור הפקה').item.json.fields.DocType || 'מסמך').replace(/ /g, '_') }}_{{ $('בתור הפקה').item.json.fields.InvoiceNumber }}.html",
+          "mimeType": "text/html"
+        }
+      }
+    },
+    {
+      "id": "5c03df43-fb78-4357-931a-0ce158254cca",
+      "name": "העלאה לדרייב",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1792,
+        96
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "upload",
+        "inputDataFieldName": "data",
+        "name": "=Electronix_{{ String($('בתור הפקה').item.json.fields.DocType || 'מסמך').replace(/ /g, '_') }}_{{ $('בתור הפקה').item.json.fields.InvoiceNumber }}.pdf",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_DRIVE_FOLDER_ID",
+          "cachedResultName": "Electronix – מסמכים"
+        },
+        "options": {
+          "simplifyOutput": false
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "id": "d3b80e74-af1c-4b3e-9916-7ea56e52a26a",
+      "name": "סימון שגיאה",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        2016,
+        288
+      ],
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "resource": "record",
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_BASE_ID",
+          "cachedResultName": "Electronix ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tblm7DDVSYrAiZZqU",
+          "cachedResultName": "Invoices"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('בתור הפקה').item.json.id }}",
+            "Status": "שגיאה",
+            "ErrorMessage": "=הפקת המסמך ב-Google Drive נכשלה: {{ $json.error?.message ?? $json.error ?? 'שגיאה לא ידועה' }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "PdfUrl",
+              "displayName": "PdfUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DriveFileId",
+              "displayName": "DriveFileId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ErrorMessage",
+              "displayName": "ErrorMessage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "",
+          "name": "Airtable account"
+        }
+      }
+    },
+    {
+      "id": "f3925935-dc6a-4c1c-9de1-7fb41f112b07",
+      "name": "עדכון הופק",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        2016,
+        0
+      ],
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "resource": "record",
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_BASE_ID",
+          "cachedResultName": "Electronix ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tblm7DDVSYrAiZZqU",
+          "cachedResultName": "Invoices"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('בתור הפקה').item.json.id }}",
+            "Status": "הופק",
+            "PdfUrl": "={{ $json.webViewLink }}",
+            "DriveFileId": "={{ $json.id }}",
+            "ErrorMessage": ""
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "PdfUrl",
+              "displayName": "PdfUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DriveFileId",
+              "displayName": "DriveFileId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ErrorMessage",
+              "displayName": "ErrorMessage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "",
+          "name": "Airtable account"
+        }
+      }
+    },
+    {
+      "id": "4cde5a61-264a-48cd-ab4d-8c4cf593735a",
+      "name": "הפקה חוזרת ידנית",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        192
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "8b9a04e3-9159-416a-b187-935b42d4adbb",
+      "name": "Sticky Note aff03ecd",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -340
+      ],
+      "parameters": {
+        "content": "## WF8 — הפקת חשבונית PDF והעלאה לדרייב\n**מה:** שולף את כל החשבוניות בסטטוס `בתור הפקה`. לכל אחת: יוצר מסמך Google זמני, בונה HTML בעברית RTL (צומת \"בניית HTML\", זהה ל-`templates/invoice.html`), ממלא בו את המסמך, מייצא ל-PDF ומעלה את ה-PDF לתיקיית Google Drive \"Electronix – מסמכים\". בהצלחה: PdfUrl = קישור הצפייה ב-PDF, DriveFileId, Status `הופק`, והמסמך הזמני עובר לפח. כשל ביצירה, במילוי, בייצוא או בהעלאה (ענפי שגיאה): Status `שגיאה` + ErrorMessage בעברית.\n**טריגרים:** Execute Workflow Trigger (WF1 קורא בלי להמתין) + Manual Trigger להפקה חוזרת של כל מה שתקוע.\n**Credentials:** Airtable account (OAuth2), Google Drive account. Retry ×3 על Airtable ו-Drive.\n**למה דרך Google Docs:** המרה חינמית ל-PDF בלי שירות חיצוני; n8n חוסם את ה-credential של Drive בצומת HTTP, ולכן הכול בצמתי Google Drive.",
+        "color": 4,
+        "width": 2520,
+        "height": 300
+      }
+    },
+    {
+      "id": "3be7741b-fa29-4025-b882-8b045e0d8c24",
+      "name": "קידוד לקובץ",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        896,
+        96
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b64",
+              "name": "htmlBase64",
+              "value": "={{ $json.html.base64Encode() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ab003638-323c-4715-b9b8-c3eb20dfc58a",
+      "name": "יצירת מסמך Google",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        448,
+        96
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "createFromText",
+        "content": " ",
+        "name": "=tmp_Electronix_{{ String($('בתור הפקה').item.json.fields.DocType || 'מסמך').replace(/ /g, '_') }}_{{ $('בתור הפקה').item.json.fields.InvoiceNumber }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_DRIVE_FOLDER_ID",
+          "cachedResultName": "Electronix – מסמכים"
+        },
+        "options": {
+          "convertToGoogleDocument": true
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "id": "b374c1f0-5bdd-4260-8acc-ac0653476396",
+      "name": "מילוי המסמך",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1344,
+        96
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "update",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('יצירת מסמך Google').item.json.id }}"
+        },
+        "changeFileContent": true,
+        "inputDataFieldName": "data",
+        "options": {}
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "id": "902b83ef-b536-4755-a450-76782cb3f779",
+      "name": "ייצוא PDF",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1568,
+        96
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('יצירת מסמך Google').item.json.id }}"
+        },
+        "options": {
+          "binaryPropertyName": "data",
+          "fileName": "=Electronix_{{ String($('בתור הפקה').item.json.fields.DocType || 'מסמך').replace(/ /g, '_') }}_{{ $('בתור הפקה').item.json.fields.InvoiceNumber }}.pdf",
+          "googleFileConversion": {
+            "conversion": {
+              "docsToFormat": "application/pdf"
+            }
+          }
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "id": "cc0e36fb-f08b-491d-9ca9-7cc0ddce184c",
+      "name": "מחיקת מסמך זמני",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2240,
+        0
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "deleteFile",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('יצירת מסמך Google').item.json.id }}"
+        },
+        "options": {}
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "Google Drive account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "הפקה מ-WF1": {
+      "main": [
+        [
+          {
+            "node": "בתור הפקה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "העלאה לדרייב": {
+      "main": [
+        [
+          {
+            "node": "עדכון הופק",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "סימון שגיאה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "הפקה חוזרת ידנית": {
+      "main": [
+        [
+          {
+            "node": "בתור הפקה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בניית HTML": {
+      "main": [
+        [
+          {
+            "node": "קידוד לקובץ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קידוד לקובץ": {
+      "main": [
+        [
+          {
+            "node": "המרה לקובץ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בתור הפקה": {
+      "main": [
+        [
+          {
+            "node": "יצירת מסמך Google",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "יצירת מסמך Google": {
+      "main": [
+        [
+          {
+            "node": "בניית HTML",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "סימון שגיאה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "המרה לקובץ": {
+      "main": [
+        [
+          {
+            "node": "מילוי המסמך",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "מילוי המסמך": {
+      "main": [
+        [
+          {
+            "node": "ייצוא PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "סימון שגיאה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ייצוא PDF": {
+      "main": [
+        [
+          {
+            "node": "העלאה לדרייב",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "סימון שגיאה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "עדכון הופק": {
+      "main": [
+        [
+          {
+            "node": "מחיקת מסמך זמני",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "Asia/Jerusalem",
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {}
+}

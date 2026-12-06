@@ -1,0 +1,261 @@
+{
+  "name": "WF9 — סוכן המנהל (טלגרם)",
+  "nodes": [
+    {
+      "id": "f3e90e96-549e-4950-bd01-d649d6cfe435",
+      "name": "הודעה לבוט המנהל",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        96
+      ],
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram - manager"
+        }
+      }
+    },
+    {
+      "id": "ca550643-fed5-4970-8ceb-a1fa4b3a3498",
+      "name": "בעלים?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ String($json.message?.chat?.id ?? '') }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "YOUR_TELEGRAM_CHAT_ID"
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "12fe739b-0f22-42b8-941c-e57e6c2f5fcd",
+      "name": "יש טקסט?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ String($json.message?.text ?? '').trim() }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "ec37023c-b4cd-4384-b800-9fbbeccb7867",
+      "name": "מוח המנהל (WF9-core)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        672,
+        0
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_WF9_CORE_ID",
+          "cachedResultName": "WF9-core — מוח סוכן המנהל"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "message": "={{ String($json.message.text).slice(0, 1000) }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ]
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "b6e596c5-0951-41ce-893d-e3b931f080be",
+      "name": "שליחת התשובה",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $('הודעה לבוט המנהל').item.json.message.chat.id }}",
+        "text": "={{ String($json.reply || 'לא הצלחתי לנסח תשובה כרגע. נסו שוב בעוד רגע.').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML",
+          "reply_to_message_id": "={{ $('הודעה לבוט המנהל').item.json.message.message_id }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram - manager"
+        }
+      }
+    },
+    {
+      "id": "99bfb5a5-a849-4657-8508-4c34838e95a6",
+      "name": "בקשה לטקסט",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        192
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json.message.chat.id }}",
+        "text": "אפשר לכתוב לי שאלה בטקסט, למשל: מה ההכנסות החודש?",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram - manager"
+        }
+      }
+    },
+    {
+      "id": "c15be1d4-431d-4589-9e21-f553ee8bcd29",
+      "name": "Sticky Note b098c63d",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -320
+      ],
+      "parameters": {
+        "content": "## WF9 — סוכן המנהל (טלגרם)\n**מה:** בוט טלגרם #1 של הבעלים. הודעה שמגיעה מה-Chat ID של הבעלים עוברת ל-WF9-core (מוח סוכן המנהל — אותו מוח של הצ׳אט באפליקציה), והתשובה בעברית נשלחת חזרה לאותו צ׳אט. הודעה מכל צ׳אט אחר — מתעלמים בשקט (לא חושפים את הבוט). הודעה בלי טקסט (תמונה, קול) — \"אפשר לכתוב לי שאלה בטקסט\".\n**טריגר:** Telegram Trigger (message).\n**Credentials:** Telegram - manager. Retry ×3 על שליחה בטלגרם; Error workflow = WF-ERR.\n**בייצוא:** ה-Chat ID של הבעלים מוחלף ב-YOUR_TELEGRAM_CHAT_ID.",
+        "color": 4,
+        "width": 1240,
+        "height": 280
+      }
+    }
+  ],
+  "connections": {
+    "הודעה לבוט המנהל": {
+      "main": [
+        [
+          {
+            "node": "בעלים?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בעלים?": {
+      "main": [
+        [
+          {
+            "node": "יש טקסט?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "יש טקסט?": {
+      "main": [
+        [
+          {
+            "node": "מוח המנהל (WF9-core)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "בקשה לטקסט",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "מוח המנהל (WF9-core)": {
+      "main": [
+        [
+          {
+            "node": "שליחת התשובה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "Asia/Jerusalem",
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

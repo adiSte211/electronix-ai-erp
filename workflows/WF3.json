@@ -1,0 +1,397 @@
+{
+  "name": "WF3 — סוכן מכירות: מיילים קרים",
+  "nodes": [
+    {
+      "id": "e8fc60f5-489f-4237-8df2-71fc3f9466a3",
+      "name": "כל 3 שעות",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        400
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 */3 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7794e1dd-3de5-481a-94ba-6dcd50b9de45",
+      "name": "הגדרות",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        400
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "senderName",
+              "value": "אלקטרוניקס",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "businessLine",
+              "value": "אלקטרוניקס – חנות אביזרי אלקטרוניקס אונליין · owner@example.com",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "bafb6035-e6f5-43c2-885f-a1027db23671",
+      "name": "איתור ליד חדש",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        400
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "authentication": "airtableOAuth2Api",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_BASE_ID",
+          "cachedResultName": "Electronix ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tblzNVuPKkScZuqkB",
+          "cachedResultName": "Leads"
+        },
+        "filterByFormula": "AND({Status}='חדש', {MarketingConsent}, {Email}!='')",
+        "returnAll": false,
+        "limit": 1,
+        "sort": {
+          "property": [
+            {
+              "field": "Created",
+              "direction": "asc"
+            }
+          ]
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "",
+          "name": "Airtable account"
+        }
+      }
+    },
+    {
+      "id": "735f56d5-fce2-4501-b21d-5c716ef2afb9",
+      "name": "כתיבת מייל",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        720,
+        400
+      ],
+      "parameters": {
+        "resource": "text",
+        "operation": "response",
+        "modelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gpt-4.1-mini"
+        },
+        "responses": {
+          "values": [
+            {
+              "type": "text",
+              "role": "user",
+              "content": "=שם הליד: {{ $json.fields.Name }}\nהמוצר שהתעניין בו: {{ $json.fields.Product || \"לא צוין\" }}"
+            }
+          ]
+        },
+        "simplify": true,
+        "options": {
+          "instructions": "את/ה נציג/ת מכירות של חנות האלקטרוניקס \"אלקטרוניקס\". כתבו מייל מכירה קצר, אישי וחם בעברית לליד שהשאיר פרטים באתר וסימן הסכמה לקבל דיוור.\nכללים:\n- פנייה בשם הפרטי של הליד, 3–5 משפטים קצרים בלבד.\n- התייחסו למוצר שהליד התעניין בו באופן כללי (למה הוא שימושי), והציעו לענות למייל הזה עם שאלות או כדי לקבל הצעה.\n- אל תציינו מחיר, מבצע, הנחה, זמני משלוח, אחריות, מלאי או כל הבטחה אחרת — אין לכם את המידע הזה.\n- אל תמציאו מפרט טכני של מוצר מסוים.\n- בלי אימוג'י, בלי חתימה ובלי שורת הסרה (הן מתווספות אוטומטית).\n- subject: נושא קצר (עד 50 תווים) בלי המילה \"פרסומת\".\n- body: טקסט רגיל (לא HTML), פסקאות מופרדות בשורה ריקה.",
+          "maxTokens": 600,
+          "temperature": 0.7,
+          "textFormat": {
+            "textOptions": {
+              "type": "json_schema",
+              "name": "sales_email",
+              "strict": true,
+              "schema": "{ \"type\": \"object\", \"properties\": { \"subject\": { \"type\": \"string\" }, \"body\": { \"type\": \"string\" } }, \"required\": [\"subject\", \"body\"], \"additionalProperties\": false }"
+            }
+          }
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "id": "54751ee5-3362-429d-8d8f-555a1c0fe9f8",
+      "name": "פענוח המייל",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        960,
+        400
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "p1",
+              "name": "subject",
+              "value": "={{ ((t) => (typeof t === \"string\" ? JSON.parse(t) : t))($json.output.find(o => o.type === \"message\").content[0].text).subject.replace(/^\\s*פרסומת\\s*:\\s*/, \"\").trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "p2",
+              "name": "bodyHtml",
+              "value": "={{ ((t) => (typeof t === \"string\" ? JSON.parse(t) : t))($json.output.find(o => o.type === \"message\").content[0].text).body.replace(/&/g, \"&amp;\").replace(/</g, \"&lt;\").replace(/>/g, \"&gt;\").trim().replace(/\\n/g, \"<br>\") }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "76532763-dd4e-4a49-a50e-a6781124ca2a",
+      "name": "שליחת מייל לליד",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        400
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('איתור ליד חדש').item.json.fields.Email }}",
+        "subject": "=פרסומת: {{ $json.subject }}",
+        "emailType": "html",
+        "message": "=<div dir=\"rtl\" lang=\"he\" style=\"font-family:Arial,sans-serif;font-size:15px;line-height:1.7;color:#0E1A2B;text-align:right\"><p>{{ $json.bodyHtml }}</p><p>בברכה,<br>צוות {{ $(\"הגדרות\").item.json.senderName }}</p><hr style=\"border:none;border-top:1px solid #ddd;margin:20px 0\"><p style=\"font-size:12px;color:#555\">{{ $(\"הגדרות\").item.json.businessLine }}<br>קיבלת מייל זה כי אישרת לקבל עדכונים והצעות מאלקטרוניקס. להסרה מרשימת התפוצה השיבו 'הסר'.</p></div>",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "={{ $(\"הגדרות\").item.json.senderName }}"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "0398c93a-af88-4b24-a901-c9821cb68857",
+      "name": "עדכון ליד: נשלח מייל",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        400
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "update",
+        "authentication": "airtableOAuth2Api",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_BASE_ID",
+          "cachedResultName": "Electronix ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tblzNVuPKkScZuqkB",
+          "cachedResultName": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "value": {
+            "id": "={{ $('איתור ליד חדש').item.json.id }}",
+            "Status": "נשלח מייל",
+            "LastContacted": "={{ $now.toISO() }}",
+            "EmailThreadId": "={{ $json.threadId }}"
+          },
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "LastContacted",
+              "displayName": "LastContacted",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "EmailThreadId",
+              "displayName": "EmailThreadId",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "",
+          "name": "Airtable account"
+        }
+      }
+    },
+    {
+      "id": "c3fa49a3-022f-40b1-9545-8df1eb1b5686",
+      "name": "Sticky Note 429adfa3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        0
+      ],
+      "parameters": {
+        "content": "## WF3 — סוכן מכירות: מיילים קרים\n**מה:** כל הרצה לוקחת ליד אחד (הוותיק ביותר) עם Status \"חדש\", הסכמה לדיוור (MarketingConsent) ומייל. OpenAI (gpt-4.1-mini) כותב מייל קצר ואישי לפי השם והמוצר — בלי מחירים או הבטחות. נשלח מ-Gmail בעברית RTL, נושא מתחיל ב\"פרסומת:\", עם זיהוי העסק ושורת הסרה (חוק התקשורת, סעיף 30א). הליד מתעדכן ל\"נשלח מייל\" + LastContacted + EmailThreadId (ל-WF4).\n**טריגר:** Schedule — cron `0 */3 * * *` (כל 3 שעות, כל יום, Asia/Jerusalem). אין ליד מתאים → ההרצה נעצרת בשקט.\n**בלי TEST_MODE:** שליחה אמיתית לפי החלטת הבעלים. לידי הדמו (@example.com) בלי הסכמה ולא נשלחים.\n**Credentials:** Airtable account · OpenAI account · Gmail owner.\n**שגיאות:** retry 3×3 שניות על Airtable/OpenAI/Gmail; Error workflow = WF-ERR.",
+        "color": 4,
+        "width": 1700,
+        "height": 300
+      }
+    }
+  ],
+  "connections": {
+    "כל 3 שעות": {
+      "main": [
+        [
+          {
+            "node": "הגדרות",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "הגדרות": {
+      "main": [
+        [
+          {
+            "node": "איתור ליד חדש",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "איתור ליד חדש": {
+      "main": [
+        [
+          {
+            "node": "כתיבת מייל",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "כתיבת מייל": {
+      "main": [
+        [
+          {
+            "node": "פענוח המייל",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "פענוח המייל": {
+      "main": [
+        [
+          {
+            "node": "שליחת מייל לליד",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "שליחת מייל לליד": {
+      "main": [
+        [
+          {
+            "node": "עדכון ליד: נשלח מייל",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "Asia/Jerusalem",
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

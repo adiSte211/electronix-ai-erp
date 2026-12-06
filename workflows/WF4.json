@@ -1,0 +1,522 @@
+{
+  "name": "WF4 — סוכן מכירות: בדיקת תשובות",
+  "nodes": [
+    {
+      "id": "b893d1c2-4c91-4e20-a9b3-f7303ac3e360",
+      "name": "מייל נכנס",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        400
+      ],
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 30,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "event": "messageReceived",
+        "simple": false,
+        "filters": {
+          "q": "in:inbox -from:me",
+          "readStatus": "both",
+          "includeSpamTrash": false,
+          "includeDrafts": false
+        },
+        "options": {
+          "downloadAttachments": false
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "3616a948-a734-41b2-89bb-aab6e1118800",
+      "name": "פרטי התשובה",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        400
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "r1",
+              "name": "fromEmail",
+              "value": "={{ String($json.from?.value?.[0]?.address ?? \"\").trim().toLowerCase().replace(/[^a-z0-9@._+-]/g, \"\") }}",
+              "type": "string"
+            },
+            {
+              "id": "r2",
+              "name": "threadId",
+              "value": "={{ String($json.threadId ?? \"\").replace(/[^a-zA-Z0-9]/g, \"\") }}",
+              "type": "string"
+            },
+            {
+              "id": "r3",
+              "name": "subject",
+              "value": "={{ $json.subject ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "r4",
+              "name": "replyText",
+              "value": "={{ String($json.text ?? \"\").split(\"\\n\").filter(l => !l.trim().startsWith(\">\")).join(\"\\n\").trim().slice(0, 1000) }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "9278f39a-9270-4fcc-9c79-aa2f2cdeebe7",
+      "name": "איתור ליד",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        400
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "authentication": "airtableOAuth2Api",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_BASE_ID",
+          "cachedResultName": "Electronix ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tblzNVuPKkScZuqkB",
+          "cachedResultName": "Leads"
+        },
+        "filterByFormula": "=AND({Status}='נשלח מייל', OR({EmailThreadId}='{{ $json.threadId || \"no-thread\" }}', LOWER({Email})='{{ $json.fromEmail || \"no-sender\" }}'))",
+        "returnAll": false,
+        "limit": 1
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "",
+          "name": "Airtable account"
+        }
+      }
+    },
+    {
+      "id": "bda9727d-d6ca-43cf-96c5-427b9ab51227",
+      "name": "קביעת סטטוס",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        720,
+        400
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d1",
+              "name": "leadRecordId",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "d2",
+              "name": "leadName",
+              "value": "={{ $json.fields.Name ?? \"ללא שם\" }}",
+              "type": "string"
+            },
+            {
+              "id": "d3",
+              "name": "leadId",
+              "value": "={{ $json.fields.LeadId ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "d4",
+              "name": "isUnsubscribe",
+              "value": "={{ $(\"פרטי התשובה\").item.json.replyText.includes(\"הסר\") }}",
+              "type": "boolean"
+            },
+            {
+              "id": "d5",
+              "name": "newStatus",
+              "value": "={{ $(\"פרטי התשובה\").item.json.replyText.includes(\"הסר\") ? \"לא רלוונטי\" : \"ענה\" }}",
+              "type": "string"
+            },
+            {
+              "id": "d6",
+              "name": "marketingConsent",
+              "value": "={{ $(\"פרטי התשובה\").item.json.replyText.includes(\"הסר\") ? false : ($json.fields.MarketingConsent === true) }}",
+              "type": "boolean"
+            },
+            {
+              "id": "d7",
+              "name": "taskTitle",
+              "value": "={{ ($(\"פרטי התשובה\").item.json.replyText.includes(\"הסר\") ? \"בקשת הסרה מדיוור: \" : \"ליד ענה למייל: \") + ($json.fields.Name ?? \"ללא שם\") }}",
+              "type": "string"
+            },
+            {
+              "id": "d8",
+              "name": "taskNotes",
+              "value": "={{ \"מאת: \" + $(\"פרטי התשובה\").item.json.fromEmail + \"\\nנושא: \" + $(\"פרטי התשובה\").item.json.subject + \"\\n\\n\" + $(\"פרטי התשובה\").item.json.replyText.slice(0, 500) }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4c01b1bf-d28c-41d4-8a8a-4ec097c9b199",
+      "name": "עדכון ליד",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        400
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "update",
+        "authentication": "airtableOAuth2Api",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_BASE_ID",
+          "cachedResultName": "Electronix ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tblzNVuPKkScZuqkB",
+          "cachedResultName": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "id"
+          ],
+          "value": {
+            "id": "={{ $('קביעת סטטוס').item.json.leadRecordId }}",
+            "Status": "={{ $('קביעת סטטוס').item.json.newStatus }}",
+            "LastContacted": "={{ $now.toISO() }}",
+            "MarketingConsent": "={{ $('קביעת סטטוס').item.json.marketingConsent }}"
+          },
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "LastContacted",
+              "displayName": "LastContacted",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "MarketingConsent",
+              "displayName": "MarketingConsent",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "boolean",
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "",
+          "name": "Airtable account"
+        }
+      }
+    },
+    {
+      "id": "3d57d2d5-5c31-4bbd-9276-270021fd9181",
+      "name": "יצירת משימה",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        400
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "create",
+        "authentication": "airtableOAuth2Api",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_BASE_ID",
+          "cachedResultName": "Electronix ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tblwBN6ZwsMxNGmdo",
+          "cachedResultName": "Tasks"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [],
+          "value": {
+            "Title": "={{ $(\"קביעת סטטוס\").item.json.taskTitle }}",
+            "Status": "פתוחה",
+            "Priority": "גבוהה",
+            "DueDate": "={{ $now.setZone(\"Asia/Jerusalem\").toISODate() }}",
+            "RelatedId": "={{ $(\"קביעת סטטוס\").item.json.leadId }}",
+            "Notes": "={{ $(\"קביעת סטטוס\").item.json.taskNotes }}"
+          },
+          "schema": [
+            {
+              "id": "Title",
+              "displayName": "Title",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Priority",
+              "displayName": "Priority",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "DueDate",
+              "displayName": "DueDate",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "RelatedId",
+              "displayName": "RelatedId",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "",
+          "name": "Airtable account"
+        }
+      }
+    },
+    {
+      "id": "21b7e975-4bb9-4b84-9902-9277a2ca13cf",
+      "name": "Sticky Note 716e3e64",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        0
+      ],
+      "parameters": {
+        "content": "## WF4 — סוכן מכירות: בדיקת תשובות\n**מה:** בודק תשובות של לידים למיילים של WF3. מאתר את הליד לפי threadId של השרשור או לפי כתובת השולח (רק לידים בסטטוס \"נשלח מייל\"). תשובה שמכילה \"הסר\" (בטקסט החדש, בלי הציטוט) → ליד \"לא רלוונטי\" + MarketingConsent=false + משימה \"בקשת הסרה מדיוור\"; אחרת → ליד \"ענה\" + משימה \"ליד ענה למייל\" (פתוחה, עדיפות גבוהה, להיום, RelatedId=LeadId). בסוף: התראה לבעלים בטלגרם (שם, LeadId, שולח, 300 תווים מהתשובה). מייל שלא שייך לליד → נעצר בשקט.\n**טריגר:** Gmail Trigger, בדיקה כל 30 דקות, `in:inbox -from:me` (בלי המיילים שאנחנו שולחים). אין כפילויות: אחרי טיפול הליד כבר לא \"נשלח מייל\", כך שאותו מייל לא יתאים שוב.\n**Credentials:** Gmail owner · Airtable account · Telegram - manager.\n**שגיאות:** retry 3×3 שניות על Airtable וטלגרם; כשל בטלגרם לא מבטל את עדכון הליד; Error workflow = WF-ERR.",
+        "color": 4,
+        "width": 1700,
+        "height": 300
+      }
+    },
+    {
+      "id": "2359e7dd-01f8-499c-a7f6-2a1924c55577",
+      "name": "התראה בטלגרם",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1440,
+        400
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ ($('קביעת סטטוס').item.json.isUnsubscribe ? \"🚫 <b>בקשת הסרה מדיוור</b>\" : \"📩 <b>ליד ענה למייל</b>\") + \"\\nליד: \" + String($('קביעת סטטוס').item.json.leadName ?? \"\").replace(/&/g, \"&amp;\").replace(/</g, \"&lt;\").replace(/>/g, \"&gt;\") + \" (\" + String($('קביעת סטטוס').item.json.leadId ?? \"\").replace(/&/g, \"&amp;\").replace(/</g, \"&lt;\").replace(/>/g, \"&gt;\") + \")\" + \"\\nמאת: \" + String($('פרטי התשובה').item.json.fromEmail ?? \"\").replace(/&/g, \"&amp;\").replace(/</g, \"&lt;\").replace(/>/g, \"&gt;\") + \"\\n\\n\" + String($('פרטי התשובה').item.json.replyText.slice(0, 300) ?? \"\").replace(/&/g, \"&amp;\").replace(/</g, \"&lt;\").replace(/>/g, \"&gt;\") + \"\\n\\nנוצרה משימה ב-Airtable.\" }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram - manager"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "מייל נכנס": {
+      "main": [
+        [
+          {
+            "node": "פרטי התשובה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "פרטי התשובה": {
+      "main": [
+        [
+          {
+            "node": "איתור ליד",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "איתור ליד": {
+      "main": [
+        [
+          {
+            "node": "קביעת סטטוס",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קביעת סטטוס": {
+      "main": [
+        [
+          {
+            "node": "יצירת משימה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "יצירת משימה": {
+      "main": [
+        [
+          {
+            "node": "עדכון ליד",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "עדכון ליד": {
+      "main": [
+        [
+          {
+            "node": "התראה בטלגרם",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "Asia/Jerusalem",
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

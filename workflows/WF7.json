@@ -1,0 +1,302 @@
+{
+  "name": "WF7 — מוצרים ← מאגר וקטורי",
+  "nodes": [
+    {
+      "id": "3ff687f9-151b-43d5-89a0-9fd544b4c469",
+      "name": "הפעלה ידנית",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        400
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "13d05742-4acb-42e3-9a0f-ad0d49b9d15f",
+      "name": "ניקוי אוסף",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        400
+      ],
+      "parameters": {
+        "method": "DELETE",
+        "url": "YOUR_QDRANT_URL/collections/electronix_products",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "qdrantApi",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          },
+          "timeout": 20000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "qdrantApi": {
+          "id": "",
+          "name": "Qdrant account"
+        }
+      }
+    },
+    {
+      "id": "4d396c71-e0ed-4b8b-838e-c7a47e58c9a0",
+      "name": "כל המוצרים",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        400
+      ],
+      "parameters": {
+        "resource": "record",
+        "operation": "search",
+        "authentication": "airtableOAuth2Api",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_BASE_ID",
+          "cachedResultName": "Electronix ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tblSKCG6eWwfquXN1",
+          "cachedResultName": "Products"
+        },
+        "returnAll": true,
+        "sort": {
+          "property": [
+            {
+              "field": "ProductId",
+              "direction": "asc"
+            }
+          ]
+        }
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "",
+          "name": "Airtable account"
+        }
+      }
+    },
+    {
+      "id": "640b51d5-56df-4781-925d-41e2b72975c8",
+      "name": "טקסט למוצר",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        720,
+        400
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "t1",
+              "name": "text",
+              "value": "=שם: {{ $json.fields.Name }}\nקטגוריה: {{ $json.fields.Category ?? \"\" }}\nמחיר: {{ $json.fields.Price ?? \"\" }} ₪ (כולל מע\"מ)\nבמלאי: {{ $json.fields.InStock ? \"כן\" : \"לא\" }}\nתיאור: {{ $json.fields.Description ?? \"\" }}\nמק\"ט: {{ $json.fields.ProductId }}",
+              "type": "string"
+            },
+            {
+              "id": "t2",
+              "name": "ProductId",
+              "value": "={{ $json.fields.ProductId }}",
+              "type": "string"
+            },
+            {
+              "id": "t3",
+              "name": "Name",
+              "value": "={{ $json.fields.Name }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "e9377b08-b716-4323-a48a-7b822aeda350",
+      "name": "הכנסה למאגר",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.4,
+      "position": [
+        960,
+        400
+      ],
+      "parameters": {
+        "mode": "insert",
+        "qdrantCollection": {
+          "__rl": true,
+          "mode": "id",
+          "value": "electronix_products"
+        },
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "qdrantApi": {
+          "id": "",
+          "name": "Qdrant account"
+        }
+      }
+    },
+    {
+      "id": "b663c20d-9a33-411a-a042-055bba0024c8",
+      "name": "הטמעות OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        900,
+        620
+      ],
+      "parameters": {
+        "model": "text-embedding-3-small"
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "id": "fe6a51d6-003a-4dc6-8d35-5fac66901191",
+      "name": "טוען מסמכים",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        1060,
+        620
+      ],
+      "parameters": {
+        "dataType": "json",
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.text }}",
+        "textSplittingMode": "simple",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "ProductId",
+                "value": "={{ $json.ProductId }}"
+              },
+              {
+                "name": "Name",
+                "value": "={{ $json.Name }}"
+              },
+              {
+                "name": "source",
+                "value": "products"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "eecb0aa8-caf4-4140-bc4a-af312a2afd01",
+      "name": "Sticky Note c219a732",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        0
+      ],
+      "parameters": {
+        "content": "## WF7 — מוצרים ← מאגר וקטורי\n**מה:** טוען את כל המוצרים מ-Airtable ל-Qdrant (collection `electronix_products`) כדי שסוכן השירות (WF5) יענה על שאלות קטלוג. לכל מוצר טקסט אחד: שם, קטגוריה, מחיר ₪, במלאי כן/לא, תיאור; metadata: ProductId, Name. לפני ההכנסה מוחקים את ה-collection (DELETE) כדי שהרצה חוזרת לא תכפיל — אם המחיקה נכשלת ההרצה ממשיכה (נקו ידנית בדשבורד של Qdrant).\n**טריגר:** ידני — להריץ אחרי כל שינוי במוצרים. לא פעיל.\n**Credentials:** Qdrant account · Airtable account · OpenAI account, embeddings text-embedding-3-small (1536).\n**שגיאות:** retry 3×3 שניות על Airtable/Qdrant; Error workflow = WF-ERR.",
+        "color": 4,
+        "width": 1240,
+        "height": 300
+      }
+    }
+  ],
+  "connections": {
+    "הפעלה ידנית": {
+      "main": [
+        [
+          {
+            "node": "ניקוי אוסף",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ניקוי אוסף": {
+      "main": [
+        [
+          {
+            "node": "כל המוצרים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "כל המוצרים": {
+      "main": [
+        [
+          {
+            "node": "טקסט למוצר",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "טקסט למוצר": {
+      "main": [
+        [
+          {
+            "node": "הכנסה למאגר",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "הטמעות OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "הכנסה למאגר",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "טוען מסמכים": {
+      "ai_document": [
+        [
+          {
+            "node": "הכנסה למאגר",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "Asia/Jerusalem",
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

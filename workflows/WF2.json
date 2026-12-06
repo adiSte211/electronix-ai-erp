@@ -1,0 +1,477 @@
+{
+  "name": "WF2 — קליטת לידים וסינון כפילויות",
+  "nodes": [
+    {
+      "id": "3c94f306-03d0-4ce2-b627-91bb9d6cd338",
+      "name": "קליטת ליד",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        96
+      ],
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "Name",
+              "type": "string"
+            },
+            {
+              "name": "Email",
+              "type": "string"
+            },
+            {
+              "name": "Phone",
+              "type": "string"
+            },
+            {
+              "name": "Company",
+              "type": "string"
+            },
+            {
+              "name": "Product",
+              "type": "string"
+            },
+            {
+              "name": "Source",
+              "type": "string"
+            },
+            {
+              "name": "MarketingConsent",
+              "type": "boolean"
+            },
+            {
+              "name": "PrivacyConsentAt",
+              "type": "string"
+            },
+            {
+              "name": "PolicyVersion",
+              "type": "string"
+            },
+            {
+              "name": "Notes",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "1a9d4d1d-452a-4787-aad1-12d0651bb74e",
+      "name": "בדיקת כפילות",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        96
+      ],
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "resource": "record",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_BASE_ID",
+          "cachedResultName": "Electronix ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tblzNVuPKkScZuqkB",
+          "cachedResultName": "Leads"
+        },
+        "filterByFormula": "={{ \"OR(LOWER({Email})='\" + String($json.Email || '').toLowerCase().trim().replace(/\\\\/g, '').replace(/'/g, \"\\\\'\") + \"'\" + (String($json.Phone || '').trim() ? \", {Phone}='\" + String($json.Phone).trim().replace(/\\\\/g, '').replace(/'/g, \"\\\\'\") + \"'\" : \"\") + \")\" }}",
+        "returnAll": false,
+        "limit": 5,
+        "options": {
+          "fields": [
+            "Email",
+            "Phone",
+            "LeadId"
+          ]
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "alwaysOutputData": true,
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "",
+          "name": "Airtable account"
+        }
+      }
+    },
+    {
+      "id": "631519e9-3c93-4122-ad2f-8d120768c40d",
+      "name": "ספירה",
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        96
+      ],
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "aggregation": "count",
+              "field": "id"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "c6cd509d-72f8-47aa-97e3-d1519280a0d9",
+      "name": "חדש?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.count_id }}",
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              },
+              "rightValue": 0
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "16f4890f-4c49-454a-8131-4c7504d52cd1",
+      "name": "ליד חדש",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        0
+      ],
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "resource": "record",
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_AIRTABLE_BASE_ID",
+          "cachedResultName": "Electronix ERP"
+        },
+        "table": {
+          "__rl": true,
+          "mode": "id",
+          "value": "tblzNVuPKkScZuqkB",
+          "cachedResultName": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ String($('קליטת ליד').first().json.Name || '').trim() }}",
+            "Email": "={{ String($('קליטת ליד').first().json.Email || '').toLowerCase().trim() }}",
+            "Phone": "={{ String($('קליטת ליד').first().json.Phone || '').trim() }}",
+            "Company": "={{ $('קליטת ליד').first().json.Company || '' }}",
+            "Product": "={{ $('קליטת ליד').first().json.Product || '' }}",
+            "Source": "={{ $('קליטת ליד').first().json.Source || 'הוזן ידנית' }}",
+            "Status": "חדש",
+            "MarketingConsent": "={{ $('קליטת ליד').first().json.MarketingConsent === true }}",
+            "PrivacyConsentAt": "={{ $('קליטת ליד').first().json.PrivacyConsentAt || '' }}",
+            "PolicyVersion": "={{ $('קליטת ליד').first().json.PolicyVersion || '' }}",
+            "Notes": "={{ $('קליטת ליד').first().json.Notes || '' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Product",
+              "displayName": "Product",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Source",
+              "displayName": "Source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "MarketingConsent",
+              "displayName": "MarketingConsent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "PrivacyConsentAt",
+              "displayName": "PrivacyConsentAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "PolicyVersion",
+              "displayName": "PolicyVersion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "",
+          "name": "Airtable account"
+        }
+      }
+    },
+    {
+      "id": "eb63e574-8aaa-4747-a499-4decd93e9511",
+      "name": "תוצאה – ליד חדש",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "dup",
+              "name": "duplicate",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "lid",
+              "name": "leadId",
+              "value": "={{ $json.fields?.LeadId ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "rid",
+              "name": "recordId",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "10658a20-0823-4026-894d-b04fd06bf9be",
+      "name": "תוצאה – כפילות",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        896,
+        192
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ok",
+              "name": "ok",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "dup",
+              "name": "duplicate",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f24129d0-2c90-41cd-b0f7-c95690e3e124",
+      "name": "Sticky Note 54060c69",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -320
+      ],
+      "parameters": {
+        "content": "## WF2 — קליטת לידים וסינון כפילויות\n**מה:** מקבל ליד (מהטופס הציבורי או מהמנהל), בודק ב-Airtable אם כבר קיים ליד עם אותו מייל (לא תלוי רישיות) או אותו טלפון, וסופר תוצאות ב-Summarize. אין כפילות → יוצר ליד בסטטוס `חדש` ומחזיר `{ok:true, duplicate:false, leadId}`; יש כפילות → `{ok:true, duplicate:true}` בלי רשומה נוספת.\n**טריגר:** Execute Workflow Trigger (נקרא מ-WF13). שדות: Name, Email, Phone, Company, Product, Source, MarketingConsent, PrivacyConsentAt, PolicyVersion, Notes.\n**Credentials:** Airtable account (OAuth2). Retry ×3 על צמתי Airtable.",
+        "color": 4,
+        "width": 1240,
+        "height": 280
+      }
+    }
+  ],
+  "connections": {
+    "קליטת ליד": {
+      "main": [
+        [
+          {
+            "node": "בדיקת כפילות",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בדיקת כפילות": {
+      "main": [
+        [
+          {
+            "node": "ספירה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ספירה": {
+      "main": [
+        [
+          {
+            "node": "חדש?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "חדש?": {
+      "main": [
+        [
+          {
+            "node": "ליד חדש",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "תוצאה – כפילות",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ליד חדש": {
+      "main": [
+        [
+          {
+            "node": "תוצאה – ליד חדש",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "Asia/Jerusalem",
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {}
+}

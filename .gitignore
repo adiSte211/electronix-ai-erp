@@ -1,0 +1,12 @@
+node_modules/
+.next/
+.env
+.env.*
+!.env.example
+.DS_Store
+.vercel/
+*.log
+.secrets.local
+.brain/
+.claude/
+web/tsconfig.tsbuildinfo

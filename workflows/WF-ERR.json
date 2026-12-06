@@ -1,0 +1,183 @@
+{
+  "name": "WF-ERR — התראות שגיאה",
+  "nodes": [
+    {
+      "id": "a0ff5ef8-7158-4c43-b2e2-2bc2d3e9b29e",
+      "name": "כשל בתהליך",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "f7b4e18e-d9f2-4186-bdd1-82c621713a4c",
+      "name": "ניסוח התראה",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "wf",
+              "name": "workflowName",
+              "value": "={{ $json.workflow?.name ?? \"לא ידוע\" }}",
+              "type": "string"
+            },
+            {
+              "id": "nd",
+              "name": "failedNode",
+              "value": "={{ $json.execution?.lastNodeExecuted ?? $json.trigger?.error?.node?.name ?? \"טריגר\" }}",
+              "type": "string"
+            },
+            {
+              "id": "ms",
+              "name": "errorMessage",
+              "value": "={{ $json.execution?.error?.message ?? $json.trigger?.error?.message ?? \"אין הודעת שגיאה\" }}",
+              "type": "string"
+            },
+            {
+              "id": "tm",
+              "name": "time",
+              "value": "={{ $now.setZone(\"Asia/Jerusalem\").toFormat(\"dd/MM/yyyy HH:mm:ss\") }}",
+              "type": "string"
+            },
+            {
+              "id": "ur",
+              "name": "executionUrl",
+              "value": "={{ $json.execution?.url ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "sb",
+              "name": "subject",
+              "value": "=התראת שגיאה ב-n8n: {{ $json.workflow?.name ?? \"תהליך\" }}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "cd3f6c80-eb51-4b39-a9e7-02675465bd74",
+      "name": "שליחת התראה במייל",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        520,
+        300
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "owner@example.com",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "=<div dir=\"rtl\" style=\"font-family:Arial,sans-serif;font-size:15px;line-height:1.6\"><h2 style=\"margin:0 0 12px\">כשל בתהליך n8n</h2><p><b>תהליך:</b> {{ $json.workflowName }}</p><p><b>צומת שנכשל:</b> {{ $json.failedNode }}</p><p><b>הודעת שגיאה:</b> {{ $json.errorMessage }}</p><p><b>זמן:</b> {{ $json.time }} (שעון ישראל)</p>{{ $json.executionUrl ? \"<p><a href=\\\"\" + $json.executionUrl + \"\\\">פתיחת ההרצה ב-n8n</a></p>\" : \"\" }}</div>",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "Electronix התראות"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "id": "77a515ed-9373-4acc-85d5-a573bfa70756",
+      "name": "Sticky Note 6945b756",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        0
+      ],
+      "parameters": {
+        "content": "## WF-ERR — התראות שגיאה\n**מה:** תהליך שגיאה משותף. כל תהליך שמוגדר עם WF-ERR כ-Error workflow ונכשל בהרצת production — נשלחת התראה עם שם התהליך, הצומת שנכשל, הודעת השגיאה, הזמן (שעון ישראל) וקישור להרצה.\n**ערוצים:** (1) טלגרם — בוט המנהל #1 לצ׳אט של הבעלים (ערוץ ראשי); (2) Gmail ל-owner@example.com (ערוץ גיבוי). כל ערוץ ממשיך גם אם השני נכשל.\n**טריגר:** Error Trigger (אוטומטי, לא בהרצות ידניות).\n**Credentials:** Telegram - manager, Gmail — owner. Retry ×3 על שני הערוצים.\n**בייצוא:** ה-Chat ID של הבעלים מוחלף ב-YOUR_TELEGRAM_CHAT_ID.",
+        "color": 4,
+        "width": 760,
+        "height": 240
+      }
+    },
+    {
+      "id": "e2aae60e-e0a5-4209-b915-adc9484c20e0",
+      "name": "שליחת התראה בטלגרם",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        520,
+        120
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=<b>התראת שגיאה ב-n8n</b>\nתהליך: {{ String($json.workflowName).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }}\nצומת: {{ String($json.failedNode).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }}\nשגיאה: {{ String($json.errorMessage).slice(0, 500).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }}\nזמן: {{ $json.time }} (שעון ישראל){{ $json.executionUrl ? '\\nהרצה: ' + $json.executionUrl : '' }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram - manager"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "כשל בתהליך": {
+      "main": [
+        [
+          {
+            "node": "ניסוח התראה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ניסוח התראה": {
+      "main": [
+        [
+          {
+            "node": "שליחת התראה במייל",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "שליחת התראה בטלגרם",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "Asia/Jerusalem",
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
